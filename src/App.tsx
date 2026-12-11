@@ -3,7 +3,7 @@ import { WorkoutTab } from './tabs/WorkoutTab'
 import { RoutinesTab } from './tabs/RoutinesTab'
 import { HistoryTab } from './tabs/HistoryTab'
 
-const TABS = ['Workout', 'Routines', 'History'] as const
+const TABS = ['Workout', 'Plan', 'History'] as const
 type Tab = (typeof TABS)[number]
 
 export default function App() {
@@ -11,8 +11,8 @@ export default function App() {
   return (
     <div className="app">
       <main>
-        {tab === 'Workout' && <WorkoutTab goToRoutines={() => setTab('Routines')} />}
-        {tab === 'Routines' && <RoutinesTab />}
+        {tab === 'Workout' && <WorkoutTab goToRoutines={() => setTab('Plan')} />}
+        {tab === 'Plan' && <RoutinesTab />}
         {tab === 'History' && <HistoryTab />}
       </main>
       <nav className="tabbar">

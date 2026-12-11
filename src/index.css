@@ -123,3 +123,43 @@ details summary::-webkit-details-marker { display: none; }
   color: var(--muted);
 }
 .tabbar button.active { color: var(--accent); font-weight: 600; }
+
+/* Program / today */
+.eyebrow { color: var(--accent); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; margin: 8px 0 0; }
+h3 { font-size: 15px; margin: 24px 0 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.small { font-size: 12px; }
+.pill { display: inline-block; background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px; }
+.today { padding: 18px; border: 2px solid var(--accent); }
+.today h2 { font-size: 26px; margin: 8px 0 2px; }
+.today-head { display: flex; justify-content: space-between; align-items: flex-start; }
+.plan { padding: 0; margin: 16px 0; list-style: none; counter-reset: ex; }
+.plan li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); counter-increment: ex; }
+.plan li span:first-child::before { content: counter(ex) '. '; color: var(--muted); }
+.plan li:last-child { border-bottom: none; }
+.list.compact li { padding: 12px 14px; }
+.tips { padding-left: 18px; margin: 0 0 24px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.tips li { margin-bottom: 6px; }
+
+/* Active workout */
+.progress { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.progress div { height: 100%; background: var(--accent); transition: width 0.3s; }
+.target { font-weight: 600; margin: 0 0 4px; }
+.cue { font-size: 14px; margin: 0 0 6px; color: var(--muted); font-style: italic; }
+.note { font-size: 13px; margin: 6px 0 10px; padding: 6px 10px; border-radius: 8px; background: var(--bg); }
+.note.up { background: var(--done); font-weight: 600; }
+.card.complete { opacity: 0.65; }
+.rest {
+  position: fixed;
+  left: 16px; right: 16px;
+  bottom: calc(env(safe-area-inset-bottom) + 68px);
+  max-width: 608px; margin: 0 auto;
+  background: var(--accent); color: #fff;
+  border-radius: 14px; padding: 12px 18px;
+  display: flex; align-items: center; justify-content: space-between;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+  cursor: pointer;
+}
+.rest strong { font-size: 28px; font-variant-numeric: tabular-nums; }
+.rest-spacer { height: 90px; }
+html { scroll-padding-bottom: 170px; }
+.plan li span:last-child { white-space: nowrap; }

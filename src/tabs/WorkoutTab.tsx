@@ -1,68 +1,129 @@
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, lastSetsFor, type Routine, type Session, type SetLog } from '../db'
+import {
+  db,
+  lastSetsFor,
+  nextRoutine,
+  range,
+  suggest,
+  type ExerciseLog,
+  type Routine,
+  type Session,
+  type SetLog,
+  type Unit,
+} from '../db'
+import { PROGRAM_NAME, PROGRAM_TIPS } from '../program'
+
+const unitLabel = (u?: Unit) => (u === 'sec' ? 'sec' : u === 'm' ? 'm' : 'reps')
+const fmtRest = (s?: number) =>
+  !s ? '' : s >= 60 ? `${Math.floor(s / 60)}${s % 60 ? `:${String(s % 60).padStart(2, '0')}` : ''} min` : `${s}s`
+
+async function startWorkout(r: Routine) {
+  const entries: ExerciseLog[] = await Promise.all(
+    r.exercises.map(async (t) => {
+      const last = await lastSetsFor(t.name)
+      const { weight, note } = suggest(t, last)
+      const [low] = range(t.reps)
+      const sets: SetLog[] = Array.from({ length: t.sets }, () => ({ weight, reps: low, done: false }))
+      return { name: t.name, sets, target: t.reps, unit: t.unit, rest: t.rest, cue: t.cue, note, last }
+    }),
+  )
+  await db.sessions.add({
+    routineName: r.name,
+    startedAt: Date.now(),
+    finishedAt: null,
+    entries,
+  } as Omit<Session, 'id'> as Session)
+}
 
 export function WorkoutTab({ goToRoutines }: { goToRoutines: () => void }) {
-  const routines = useLiveQuery(() => db.routines.orderBy('name').toArray(), [])
+  const routines = useLiveQuery(() => db.routines.toArray(), [])
+  const next = useLiveQuery(() => nextRoutine(), [])
   const active = useLiveQuery(
     async () => (await db.sessions.toArray()).find((s) => !s.finishedAt) ?? null,
     [],
   )
+  const weekCount = useLiveQuery(async () => {
+    const weekAgo = Date.now() - 7 * 864e5
+    return (await db.sessions.where('startedAt').above(weekAgo).toArray()).filter((s) => s.finishedAt).length
+  }, [])
 
   if (active === undefined || routines === undefined) return null
   if (active) return <ActiveSession key={active.id} session={active} />
 
-  const start = async (r: Routine) => {
-    const entries = await Promise.all(
-      r.exercises.map(async (e) => {
-        const last = await lastSetsFor(e.name)
-        const sets: SetLog[] = Array.from({ length: e.sets }, (_, i) => ({
-          weight: last?.[i]?.weight ?? last?.at(-1)?.weight ?? 0,
-          reps: last?.[i]?.reps ?? (parseInt(e.reps) || 0),
-          done: false,
-        }))
-        return { name: e.name, sets }
-      }),
-    )
-    await db.sessions.add({
-      routineName: r.name,
-      startedAt: Date.now(),
-      finishedAt: null,
-      entries,
-    } as Omit<Session, 'id'> as Session)
-  }
+  const others = routines
+    .filter((r) => r.id !== next?.id)
+    .sort((a, b) => (a.order ?? 99) - (b.order ?? 99) || a.name.localeCompare(b.name))
 
   return (
     <section>
-      <h1>Start workout</h1>
-      {routines.length === 0 ? (
-        <>
-          <p className="muted">Create a routine first.</p>
-          <button className="primary" onClick={goToRoutines}>Go to Routines</button>
-        </>
+      <p className="eyebrow">{PROGRAM_NAME}</p>
+      <h1>Today</h1>
+      {next ? (
+        <div className="card today">
+          <div className="today-head">
+            <div>
+              <span className="pill">Day {next.order} of 5</span>
+              <h2>{next.name}</h2>
+              <span className="muted">{next.focus}</span>
+            </div>
+            <span className="muted">{weekCount ?? 0}/5 this week</span>
+          </div>
+          <ol className="plan">
+            {next.exercises.map((e, i) => (
+              <li key={i}>
+                <span>{e.name}</span>
+                <span className="muted">
+                  {e.sets} × {e.reps}
+                  {e.unit && e.unit !== 'reps' ? ` ${unitLabel(e.unit)}` : ''}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <button className="primary block" onClick={() => startWorkout(next)}>
+            Start {next.name}
+          </button>
+        </div>
       ) : (
-        <ul className="list">
-          {routines.map((r) => (
-            <li key={r.id} onClick={() => start(r)}>
-              <strong>{r.name}</strong>
-              <span className="muted">{r.exercises.map((e) => e.name).join(' · ')}</span>
-            </li>
-          ))}
-        </ul>
+        <p className="muted">No program set up.</p>
       )}
+
+      {others.length > 0 && (
+        <>
+          <h3>Or do a different workout</h3>
+          <ul className="list compact">
+            {others.map((r) => (
+              <li key={r.id} onClick={() => startWorkout(r)}>
+                <strong>{r.name}</strong>
+                <span className="muted">{r.focus ?? `${r.exercises.length} exercises`}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <button onClick={goToRoutines}>Edit workouts</button>
+
+      <h3>How to get lean & muscular</h3>
+      <ul className="tips">
+        {PROGRAM_TIPS.map((t, i) => (
+          <li key={i}>{t}</li>
+        ))}
+      </ul>
     </section>
   )
 }
 
 function ActiveSession({ session }: { session: Session }) {
   const [now, setNow] = useState(() => Date.now())
+  const [restUntil, setRestUntil] = useState<number | null>(null)
+  // Local state keeps inputs instant; every change is persisted in the background.
+  const [entries, setEntries] = useState(session.entries)
+
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000)
+    const t = setInterval(() => setNow(Date.now()), 500)
     return () => clearInterval(t)
   }, [])
 
-  // Local state keeps inputs instant; every change is persisted in the background.
-  const [entries, setEntries] = useState(session.entries)
   const save = (next: Session['entries']) => {
     setEntries(next)
     db.sessions.update(session.id, { entries: next })
@@ -74,6 +135,28 @@ function ActiveSession({ session }: { session: Session }) {
         i !== ei ? e : { ...e, sets: e.sets.map((s, j) => (j === si ? { ...s, ...patch } : s)) },
       ),
     )
+
+  const toggleDone = (ei: number, si: number, done: boolean) => {
+    // Ticking a set copies its weight to later unticked sets, and starts the rest timer.
+    const w = entries[ei].sets[si].weight
+    save(
+      entries.map((e, i) =>
+        i !== ei
+          ? e
+          : {
+              ...e,
+              sets: e.sets.map((s, j) =>
+                j === si ? { ...s, done } : done && j > si && !s.done ? { ...s, weight: w } : s,
+              ),
+            },
+      ),
+    )
+    if (done && entries[ei].rest) {
+      const t = Date.now()
+      setNow(t)
+      setRestUntil(t + entries[ei].rest! * 1000)
+    }
+  }
 
   const addSet = (ei: number) =>
     save(
@@ -97,20 +180,45 @@ function ActiveSession({ session }: { session: Session }) {
   }
 
   const elapsed = Math.floor((now - session.startedAt) / 1000)
-  const mm = String(Math.floor(elapsed / 60)).padStart(2, '0')
-  const ss = String(elapsed % 60).padStart(2, '0')
+  const clock = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
+  const restLeft = restUntil ? Math.ceil((restUntil - now) / 1000) : 0
+  const totalSets = entries.reduce((t, e) => t + e.sets.length, 0)
+  const doneSets = entries.reduce((t, e) => t + e.sets.filter((s) => s.done).length, 0)
 
   return (
     <section>
       <div className="row">
         <h1>{session.routineName}</h1>
-        <span className="timer">{mm}:{ss}</span>
+        <span className="timer">{clock(elapsed)}</span>
       </div>
+      <div className="progress">
+        <div style={{ width: `${(doneSets / Math.max(1, totalSets)) * 100}%` }} />
+      </div>
+      <p className="muted">
+        {doneSets}/{totalSets} sets done
+      </p>
+
       {entries.map((e, ei) => (
-        <div key={ei} className="card">
+        <div key={ei} className={`card ${e.sets.every((s) => s.done) ? 'complete' : ''}`}>
           <h2>{e.name}</h2>
+          {e.target && (
+            <p className="target">
+              {e.sets.length} × {e.target} {unitLabel(e.unit)}
+              {e.rest ? ` · rest ${fmtRest(e.rest)}` : ''}
+            </p>
+          )}
+          {e.cue && <p className="cue">{e.cue}</p>}
+          {e.last?.length ? (
+            <p className="muted small">
+              Last time: {e.last.map((s) => (s.weight ? `${s.weight}×${s.reps}` : `${s.reps}`)).join(', ')}
+            </p>
+          ) : null}
+          {e.note && <p className={`note ${e.note.startsWith('Top') ? 'up' : ''}`}>{e.note}</p>}
           <div className="set-grid header">
-            <span>Set</span><span>kg</span><span>Reps</span><span>✓</span>
+            <span>Set</span>
+            <span>kg</span>
+            <span>{unitLabel(e.unit)}</span>
+            <span>✓</span>
           </div>
           {e.sets.map((s, si) => (
             <div key={si} className={`set-grid ${s.done ? 'done' : ''}`}>
@@ -127,20 +235,30 @@ function ActiveSession({ session }: { session: Session }) {
                 value={s.reps}
                 onChange={(ev) => setField(ei, si, { reps: Number(ev.target.value) })}
               />
-              <input
-                type="checkbox"
-                checked={s.done}
-                onChange={(ev) => setField(ei, si, { done: ev.target.checked })}
-              />
+              <input type="checkbox" checked={s.done} onChange={(ev) => toggleDone(ei, si, ev.target.checked)} />
             </div>
           ))}
           <button onClick={() => addSet(ei)}>+ Set</button>
         </div>
       ))}
       <div className="row">
-        <button className="danger" onClick={discard}>Discard</button>
-        <button className="primary" onClick={finish}>Finish workout</button>
+        <button className="danger" onClick={discard}>
+          Discard
+        </button>
+        <button className="primary" onClick={finish}>
+          Finish workout
+        </button>
       </div>
+
+      {/* Room so the rest banner never covers the last buttons */}
+      <div className="rest-spacer" />
+      {restLeft > 0 && (
+        <div className="rest" onClick={() => setRestUntil(null)}>
+          <span>Rest</span>
+          <strong>{clock(restLeft)}</strong>
+          <span className="small">tap to skip</span>
+        </div>
+      )}
     </section>
   )
 }

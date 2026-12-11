@@ -1,22 +1,34 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, type ExerciseTemplate, type Routine } from '../db'
+import { db, resetProgram, type ExerciseTemplate, type Routine } from '../db'
 
 export function RoutinesTab() {
-  const routines = useLiveQuery(() => db.routines.orderBy('name').toArray(), [])
+  const routines = useLiveQuery(
+    async () =>
+      (await db.routines.toArray()).sort(
+        (a, b) => (a.order ?? 99) - (b.order ?? 99) || a.name.localeCompare(b.name),
+      ),
+    [],
+  )
   const [editing, setEditing] = useState<Routine | null>(null)
 
   if (editing) return <RoutineEditor routine={editing} onDone={() => setEditing(null)} />
 
   return (
     <section>
-      <h1>Routines</h1>
-      {routines?.length === 0 && <p className="muted">No routines yet. Create one, e.g. "Push Day".</p>}
+      <h1>Workouts</h1>
+      <p className="muted">Tap a workout to change exercises, sets or reps.</p>
       <ul className="list">
         {routines?.map((r) => (
           <li key={r.id} onClick={() => setEditing(r)}>
-            <strong>{r.name}</strong>
-            <span className="muted">{r.exercises.length} exercises</span>
+            <strong>
+              {r.order ? `Day ${r.order} · ` : ''}
+              {r.name}
+            </strong>
+            <span className="muted">
+              {r.focus ? `${r.focus} · ` : ''}
+              {r.exercises.length} exercises
+            </span>
           </li>
         ))}
       </ul>
@@ -24,7 +36,16 @@ export function RoutinesTab() {
         className="primary"
         onClick={() => setEditing({ id: 0, name: '', exercises: [] })}
       >
-        + New routine
+        + New workout
+      </button>
+      <button
+        className="block"
+        onClick={async () => {
+          if (confirm('Restore the 5-day program to its original exercises? Your own extra workouts and your history are kept.'))
+            await resetProgram()
+        }}
+      >
+        Reset program to default
       </button>
     </section>
   )
