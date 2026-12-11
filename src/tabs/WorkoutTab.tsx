@@ -13,6 +13,8 @@ import {
   type Unit,
 } from '../db'
 import { PROGRAM_NAME, PROGRAM_TIPS } from '../program'
+import { WARMUPS, warmupKind, warmupSets } from '../exercises'
+import { HowToSheet } from '../components/HowToSheet'
 
 const unitLabel = (u?: Unit) => (u === 'sec' ? 'sec' : u === 'm' ? 'm' : 'reps')
 const fmtRest = (s?: number) =>
@@ -37,6 +39,7 @@ async function startWorkout(r: Routine) {
 }
 
 export function WorkoutTab({ goToRoutines }: { goToRoutines: () => void }) {
+  const [how, setHow] = useState<string | null>(null)
   const routines = useLiveQuery(() => db.routines.toArray(), [])
   const next = useLiveQuery(() => nextRoutine(), [])
   const active = useLiveQuery(
@@ -71,8 +74,10 @@ export function WorkoutTab({ goToRoutines }: { goToRoutines: () => void }) {
           </div>
           <ol className="plan">
             {next.exercises.map((e, i) => (
-              <li key={i}>
-                <span>{e.name}</span>
+              <li key={i} className="tappable" onClick={() => setHow(e.name)}>
+                <span>
+                  {e.name} <span className="info">ⓘ</span>
+                </span>
                 <span className="muted">
                   {e.sets} × {e.reps}
                   {e.unit && e.unit !== 'reps' ? ` ${unitLabel(e.unit)}` : ''}
@@ -103,6 +108,7 @@ export function WorkoutTab({ goToRoutines }: { goToRoutines: () => void }) {
       )}
       <button onClick={goToRoutines}>Edit workouts</button>
 
+      {how && <HowToSheet name={how} onClose={() => setHow(null)} />}
       <h3>How to get lean & muscular</h3>
       <ul className="tips">
         {PROGRAM_TIPS.map((t, i) => (
@@ -118,6 +124,12 @@ function ActiveSession({ session }: { session: Session }) {
   const [restUntil, setRestUntil] = useState<number | null>(null)
   // Local state keeps inputs instant; every change is persisted in the background.
   const [entries, setEntries] = useState(session.entries)
+  const [how, setHow] = useState<string | null>(null)
+  const kind = warmupKind(session.routineName)
+  const warmup = WARMUPS[kind]
+  const [warmDone, setWarmDone] = useState<boolean[]>(() => warmup.map(() => false))
+  const [warmOpen, setWarmOpen] = useState(true)
+  const warmCount = warmDone.filter(Boolean).length
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 500)
@@ -198,9 +210,38 @@ function ActiveSession({ session }: { session: Session }) {
         {doneSets}/{totalSets} sets done
       </p>
 
+      <div className={`card warmup ${warmCount === warmup.length ? 'complete' : ''}`}>
+        <div className="meal-head" onClick={() => setWarmOpen(!warmOpen)}>
+          <h2>Warm-up · 5 min</h2>
+          <span className="muted small">
+            {warmCount}/{warmup.length} {warmOpen ? '▲' : '▼'}
+          </span>
+        </div>
+        {warmOpen &&
+          warmup.map((w, i) => (
+            <label key={i} className="check">
+              <input
+                type="checkbox"
+                checked={warmDone[i]}
+                onChange={() => {
+                  const next = warmDone.map((d, j) => (j === i ? !d : d))
+                  setWarmDone(next)
+                  if (next.every(Boolean)) setWarmOpen(false)
+                }}
+              />
+              <span>{w}</span>
+            </label>
+          ))}
+      </div>
+
       {entries.map((e, ei) => (
         <div key={ei} className={`card ${e.sets.every((s) => s.done) ? 'complete' : ''}`}>
-          <h2>{e.name}</h2>
+          <div className="ex-head">
+            <h2>{e.name}</h2>
+            <button className="howto" onClick={() => setHow(e.name)}>
+              How to
+            </button>
+          </div>
           {e.target && (
             <p className="target">
               {e.sets.length} × {e.target} {unitLabel(e.unit)}
@@ -214,6 +255,11 @@ function ActiveSession({ session }: { session: Session }) {
             </p>
           ) : null}
           {e.note && <p className={`note ${e.note.startsWith('Top') ? 'up' : ''}`}>{e.note}</p>}
+          {ei === 0 && kind !== 'athletic' && (
+            <p className="note">
+              <strong>Warm-up sets first:</strong> {warmupSets(e.sets[0]?.weight ?? 0)}
+            </p>
+          )}
           <div className="set-grid header">
             <span>Set</span>
             <span>kg</span>
@@ -250,6 +296,7 @@ function ActiveSession({ session }: { session: Session }) {
         </button>
       </div>
 
+      {how && <HowToSheet name={how} onClose={() => setHow(null)} />}
       {/* Room so the rest banner never covers the last buttons */}
       <div className="rest-spacer" />
       {restLeft > 0 && (

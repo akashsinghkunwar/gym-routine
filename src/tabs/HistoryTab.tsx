@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, exportData, importData } from '../db'
+import { Progress } from '../components/Progress'
 
 export function HistoryTab() {
   const sessions = useLiveQuery(
@@ -32,6 +33,12 @@ export function HistoryTab() {
     <section>
       <h1>History</h1>
       {sessions?.length === 0 && <p className="muted">No finished workouts yet.</p>}
+      {sessions && sessions.length > 0 && (
+        <>
+          <Progress sessions={sessions} />
+          <h3>Workouts</h3>
+        </>
+      )}
       {sessions?.map((s) => {
         const mins = Math.round(((s.finishedAt ?? s.startedAt) - s.startedAt) / 60000)
         const volume = s.entries.reduce(
@@ -46,7 +53,8 @@ export function HistoryTab() {
                 {new Date(s.startedAt).toLocaleDateString(undefined, {
                   weekday: 'short', day: 'numeric', month: 'short',
                 })}{' '}
-                · {mins} min · {Math.round(volume)} kg
+                · {mins} min ·{' '}
+                {volume > 0 ? `${Math.round(volume)} kg lifted` : `${s.entries.reduce((t, e) => t + e.sets.length, 0)} sets`}
               </span>
             </summary>
             {s.entries.map((e, i) => (
