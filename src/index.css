@@ -245,3 +245,19 @@ select { font: inherit; font-size: 16px; width: 100%; padding: 10px; border-radi
 .pr-table tr:last-child td { border-bottom: none; }
 .pr-table tr.sel td { color: var(--accent); font-weight: 600; }
 .pr-table td:nth-child(2), .pr-table td:nth-child(3) { white-space: nowrap; }
+
+
+/* Exercise photos */
+.photos { position: relative; margin: 12px 0 0; border-radius: 12px; overflow: hidden; background: #000; aspect-ratio: 3 / 2; cursor: pointer; }
+.photos img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.25s; }
+.photos img.on { opacity: 1; }
+.photos figcaption {
+  position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 6px; align-items: center;
+  padding: 8px; background: linear-gradient(transparent, rgba(0,0,0,0.6));
+}
+.photos figcaption span { font-size: 12px; color: #fff; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,0.2); }
+.photos figcaption span.active { background: var(--accent); font-weight: 600; }
+.photos figcaption span.muted { background: none; margin-left: auto; color: rgba(255,255,255,0.85); }
+.thumb { width: 52px; height: 52px; object-fit: cover; border-radius: 10px; flex: none; cursor: pointer; background: var(--bg); }
+.ex-head h2 { flex: 1; }
+.credit { text-align: center; margin: 10px 0 0; }

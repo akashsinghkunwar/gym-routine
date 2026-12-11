@@ -12,6 +12,10 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: {
+        // Precache the exercise photos too, so they work offline at the gym from day one (~2.5 MB).
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}', 'exercises/*.jpg'],
+      },
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Gym Routine',

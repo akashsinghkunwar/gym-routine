@@ -1,4 +1,5 @@
 import { HOWTO, videoLink } from '../exercises'
+import { ExercisePhotos } from './ExercisePhotos'
 
 export function HowToSheet({ name, onClose }: { name: string; onClose: () => void }) {
   const h = HOWTO[name]
@@ -11,6 +12,7 @@ export function HowToSheet({ name, onClose }: { name: string; onClose: () => voi
             ✕
           </button>
         </div>
+        <ExercisePhotos name={name} />
         {h ? (
           <>
             <p className="pill-muted">{h.muscles}</p>
@@ -33,6 +35,7 @@ export function HowToSheet({ name, onClose }: { name: string; onClose: () => voi
         <a className="video" href={videoLink(name)} target="_blank" rel="noreferrer">
           ▶ Watch demo videos
         </a>
+        <p className="muted small credit">Photos: free-exercise-db (public domain)</p>
       </div>
     </div>
   )

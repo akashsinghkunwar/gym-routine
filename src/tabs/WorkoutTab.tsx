@@ -15,6 +15,7 @@ import {
 import { PROGRAM_NAME, PROGRAM_TIPS } from '../program'
 import { WARMUPS, warmupKind, warmupSets } from '../exercises'
 import { HowToSheet } from '../components/HowToSheet'
+import { ExerciseThumb } from '../components/ExercisePhotos'
 
 const unitLabel = (u?: Unit) => (u === 'sec' ? 'sec' : u === 'm' ? 'm' : 'reps')
 const fmtRest = (s?: number) =>
@@ -237,6 +238,7 @@ function ActiveSession({ session }: { session: Session }) {
       {entries.map((e, ei) => (
         <div key={ei} className={`card ${e.sets.every((s) => s.done) ? 'complete' : ''}`}>
           <div className="ex-head">
+            <ExerciseThumb name={e.name} onClick={() => setHow(e.name)} />
             <h2>{e.name}</h2>
             <button className="howto" onClick={() => setHow(e.name)}>
               How to
