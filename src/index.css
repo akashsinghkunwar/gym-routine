@@ -163,3 +163,34 @@ h3 { font-size: 15px; margin: 24px 0 10px; color: var(--muted); text-transform: 
 .rest-spacer { height: 90px; }
 html { scroll-padding-bottom: 170px; }
 .plan li span:last-child { white-space: nowrap; }
+
+/* Diet */
+.seg { display: flex; gap: 6px; background: var(--bg); padding: 4px; border-radius: 10px; }
+.seg button { flex: 1; border: none; background: none; }
+.seg button.active { background: var(--card); color: var(--accent); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.15); }
+.choice { display: flex; flex-direction: column; gap: 2px; cursor: pointer; }
+.choice.selected { border: 2px solid var(--accent); }
+button:disabled { opacity: 0.5; }
+.macros { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.macro { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; }
+.macro strong { font-size: 18px; }
+.macro span { font-size: 12px; color: var(--muted); }
+.macro.big { background: var(--accent); border-color: var(--accent); color: #fff; }
+.macro.big strong { font-size: 22px; }
+.macro.big span { color: #fff; opacity: 0.85; }
+a { color: var(--accent); cursor: pointer; text-decoration: underline; }
+.row h3 { margin-bottom: 0; }
+.meal-head { display: flex; justify-content: space-between; align-items: center; }
+.meal-head h2 { margin: 0; }
+.meal ul { list-style: none; padding: 0; margin: 10px 0 4px; }
+.meal li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 15px; }
+.meal li:last-child { border-bottom: none; }
+.meal li .small { white-space: nowrap; }
+.meal.eaten { background: var(--done); }
+.meal ul.swaps { margin: 4px 0 0; }
+.meal ul.swaps li { font-size: 14px; color: var(--muted); }
+.meal ul.swaps li::before { content: '↔ '; color: var(--accent); }
+button.link { border: none; background: none; padding: 4px 0; color: var(--accent); font-size: 14px; }
+.check { flex-direction: row; align-items: center; gap: 12px; padding: 8px 0; font-size: 16px; color: var(--text); }
+.tabbar button { font-size: 15px; }
+.meal ul.swaps li { justify-content: flex-start; gap: 6px; }

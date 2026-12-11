@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { WorkoutTab } from './tabs/WorkoutTab'
 import { RoutinesTab } from './tabs/RoutinesTab'
 import { HistoryTab } from './tabs/HistoryTab'
+import { DietTab } from './tabs/DietTab'
 
-const TABS = ['Workout', 'Plan', 'History'] as const
+const TABS = ['Workout', 'Diet', 'Plan', 'History'] as const
 type Tab = (typeof TABS)[number]
 
 export default function App() {
@@ -12,6 +13,7 @@ export default function App() {
     <div className="app">
       <main>
         {tab === 'Workout' && <WorkoutTab goToRoutines={() => setTab('Plan')} />}
+        {tab === 'Diet' && <DietTab />}
         {tab === 'Plan' && <RoutinesTab />}
         {tab === 'History' && <HistoryTab />}
       </main>

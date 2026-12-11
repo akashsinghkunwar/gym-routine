@@ -1,4 +1,5 @@
 import { PROGRAM } from './program'
+import { exportLocal, importLocal } from './store'
 import Dexie, { type EntityTable } from 'dexie'
 
 export type Unit = 'reps' | 'sec' | 'm'
@@ -142,7 +143,7 @@ export async function lastSetsFor(exercise: string): Promise<SetLog[] | null> {
 
 export async function exportData(): Promise<string> {
   const [routines, sessions] = await Promise.all([db.routines.toArray(), db.sessions.toArray()])
-  return JSON.stringify({ version: 1, exportedAt: Date.now(), routines, sessions }, null, 2)
+  return JSON.stringify({ version: 2, exportedAt: Date.now(), routines, sessions, local: exportLocal() }, null, 2)
 }
 
 export async function importData(json: string): Promise<void> {
@@ -156,4 +157,5 @@ export async function importData(json: string): Promise<void> {
     await db.routines.bulkAdd(data.routines)
     await db.sessions.bulkAdd(data.sessions)
   })
+  importLocal(data.local)
 }

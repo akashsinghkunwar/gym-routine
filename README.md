@@ -1,6 +1,6 @@
 # Gym Routine
 
-My personal gym routine and workout tracking. A small React PWA (Progressive Web App) you add to your iPhone home screen. It works offline and keeps all data on the device in IndexedDB.
+My personal gym routine and workout tracking: a built-in 5-day training program with progression, and an Indian non-veg diet plan scaled to my calorie and protein targets. A small React PWA (Progressive Web App) you add to your iPhone home screen. It works offline and keeps all data on the device in IndexedDB.
 
 ## Develop
 
@@ -20,7 +20,7 @@ Open the deployed URL in Safari, tap **Share**, then **Add to Home Screen**.
 
 ## Data
 
-Everything is stored locally on the device. Use **History → Export** now and then to save a JSON backup (for example to iCloud Drive), and **Import** to restore it.
+Everything is stored locally on the device: workouts in IndexedDB, diet profile, checklists and weigh-ins in localStorage. Use **History → Export** now and then to save a JSON backup (for example to iCloud Drive), and **Import** to restore it.
 
 ## Deploy
 
